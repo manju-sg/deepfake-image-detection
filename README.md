@@ -56,7 +56,13 @@ The best checkpoint is saved as `best_model.pt` according to validation ROC-AUC.
 
 The original CIFAKE checkpoint is a low-resolution baseline. For better transfer to modern uploads, use a real high-resolution, multi-generator dataset. The supported path below uses the official [GenImage release](https://github.com/GenImage-Dataset/GenImage), which contains AI images from multiple generators and matched real images. GenImage is downloaded separately from its official Google Drive release; do not commit the dataset.
 
-After downloading and extracting GenImage, convert it into a balanced ImageFolder subset:
+With only a few tens of GB available, download a selected set of generator archives first. The project downloader defaults to three diverse generators (`ADM`, `glide`, and `wukong`) and downloads every split-archive part required for those folders:
+
+```bash
+python download_genimage.py --output-dir /path/to/GenImage --generators ADM glide wukong
+```
+
+You can add `BigGAN`, `sdv4`, `sdv5`, `VQDM`, or `Midjourney` if you have enough storage. After downloading and extracting the selected `.zip`/`.z##` archives into the generator folders, convert it into a balanced ImageFolder subset:
 
 ```bash
 python prepare_genimage.py --source-dir /path/to/GenImage --output-dir data_highres --limit-per-generator 1000
