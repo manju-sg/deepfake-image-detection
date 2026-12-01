@@ -47,10 +47,43 @@ pip install -r requirements.txt
 ## Train
 
 ```powershell
-python train.py --epochs 10
+python train.py --data-dir data --backbone resnet18 --image-size 128 --epochs 10 --output best_model.pt
 ```
 
 The best checkpoint is saved as `best_model.pt` according to validation ROC-AUC.
+
+## High-resolution training (recommended)
+
+The original CIFAKE checkpoint is a low-resolution baseline. For better transfer to modern uploads, use a real high-resolution, multi-generator dataset. The supported path below uses the official [GenImage release](https://github.com/GenImage-Dataset/GenImage), which contains AI images from multiple generators and matched real images. GenImage is downloaded separately from its official Google Drive release; do not commit the dataset.
+
+After downloading and extracting GenImage, convert it into a balanced ImageFolder subset:
+
+```bash
+python prepare_genimage.py --source-dir /path/to/GenImage --output-dir data_highres --limit-per-generator 1000
+```
+
+The converter maps `ai` to `fake` and `nature` to `real`, preserves the original images, and records a manifest. It samples each generator independently so the classifier cannot rely on one generator only.
+
+Train the high-resolution model at 224 x 224:
+
+```bash
+python train.py --data-dir data_highres --backbone efficientnet_b0 --image-size 224 --epochs 8 --batch-size 32 --workers 4 --output highres_model.pt
+```
+
+The high-resolution checkpoint stores its backbone, input size, training history, validation AUC, and test confusion matrix. To use it in the browser app, copy or rename it to `best_model.pt` after comparing its held-out test metrics:
+
+```bash
+cp highres_model.pt best_model.pt
+streamlit run app.py
+```
+
+On Windows PowerShell with WSL, use the equivalent command from the project directory:
+
+```powershell
+wsl.exe -d Ubuntu -- bash -lc "cd /mnt/c/Users/Manjunath/OneDrive/Documents/Projects/deep-fake-detection && /home/manjunath/deepfake-venv/bin/python prepare_genimage.py --source-dir /mnt/c/path/to/GenImage --output-dir data_highres --limit-per-generator 1000 && /home/manjunath/deepfake-venv/bin/python train.py --data-dir data_highres --backbone efficientnet_b0 --image-size 224 --epochs 8 --batch-size 32 --workers 4 --output highres_model.pt"
+```
+
+High-resolution training improves the input representation and generator diversity, but it does not guarantee correct predictions on every new generator. The important benchmark is cross-generator testing: hold out one generator during training and evaluate it separately.
 
 ## Download and prepare CIFAKE automatically
 

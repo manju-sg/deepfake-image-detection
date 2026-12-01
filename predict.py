@@ -7,9 +7,9 @@ from pathlib import Path
 
 import torch
 from PIL import Image
-from torch import nn
-from torchvision import models, transforms
+from torchvision import transforms
 
+from modeling import build_model
 from provenance import human_summary, inspect_provenance
 
 
@@ -29,8 +29,7 @@ def main() -> None:
 
     class_names = checkpoint["class_names"]
     image_size = checkpoint["image_size"]
-    model = models.resnet18(weights=None)
-    model.fc = nn.Linear(model.fc.in_features, len(class_names))
+    model = build_model(checkpoint.get("backbone", "resnet18"), len(class_names), pretrained=False)
     model.load_state_dict(checkpoint["model_state"])
     model.to(device)
     model.eval()
@@ -50,12 +49,12 @@ def main() -> None:
 
     fake_probability = probabilities[class_names.index("fake")].item()
     provenance = inspect_provenance(file_bytes)
-    high_resolution_upload = max(image.size) > 256
+    high_resolution_upload = max(image.size) > 256 and image_size < 224
 
     if provenance["provider_hits"]:
         result = "AI-generated — provider provenance hint"
     elif high_resolution_upload:
-        result = "Uncertain — image is outside the 32x32 training domain"
+        result = f"Uncertain — image is outside the {image_size}x{image_size} training domain"
     elif provenance["camera_metadata"] and not provenance["provider_hits"] and fake_probability >= args.fake_threshold:
         result = "Conflict — camera metadata vs visual model"
     elif fake_probability >= args.fake_threshold:
@@ -68,6 +67,7 @@ def main() -> None:
     print(f"Image: {args.image}")
     print(f"Result: {result}")
     print(f"AI-generated probability: {fake_probability:.2%}")
+    print(f"Model: {checkpoint.get('backbone', 'resnet18')} at {image_size}x{image_size}")
     print(f"Provenance: {human_summary(provenance)}")
 
 

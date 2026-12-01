@@ -19,7 +19,8 @@
 - Paper: https://arxiv.org/abs/2306.08571
 - Official repository: https://github.com/GenImage-Dataset/GenImage
 - Why it matters: evaluates AI-generated image detection across multiple generators and degraded images.
-- Implementation step: train on selected generators, then hold out another generator for cross-generator testing.
+- Implementation status: `prepare_genimage.py` now converts the official generator folders into a balanced `data_highres/` ImageFolder dataset, and `train.py` supports 224x224 EfficientNet-B0, ResNet-18, or ResNet-50 training with saved history and confusion matrices.
+- Recommended experiment: train on selected generators, then hold out another generator for cross-generator testing.
 
 ## Reproducibility checklist
 

@@ -9,14 +9,16 @@ from typing import Any
 import streamlit as st
 import torch
 from PIL import Image
-from torch import nn
-from torchvision import models, transforms
+from torchvision import transforms
 
+from modeling import build_model
 from provenance import human_summary, inspect_provenance
 
 
 ROOT = Path(__file__).resolve().parent
-MODEL_PATH = ROOT / "best_model.pt"
+MODEL_PATH = ROOT / "highres_model.pt"
+if not MODEL_PATH.exists():
+    MODEL_PATH = ROOT / "best_model.pt"
 DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
 
@@ -84,8 +86,7 @@ def inject_styles() -> None:
 def load_detector():
     checkpoint = torch.load(MODEL_PATH, map_location=DEVICE, weights_only=True)
     class_names = checkpoint["class_names"]
-    model = models.resnet18(weights=None)
-    model.fc = nn.Linear(model.fc.in_features, len(class_names))
+    model = build_model(checkpoint.get("backbone", "resnet18"), len(class_names), pretrained=False)
     model.load_state_dict(checkpoint["model_state"])
     model.to(DEVICE)
     model.eval()
@@ -186,7 +187,7 @@ else:
     fake_probability = probabilities[class_names.index("fake")].item()
     real_probability = probabilities[class_names.index("real")].item()
     provenance = inspect_provenance(file_bytes)
-    high_resolution_upload = max(image.size) > 256
+    high_resolution_upload = max(image.size) > 256 and image_size < 224
     title, tone, explanation = result_details(fake_probability, provenance, high_resolution_upload)
 
     st.markdown("<div class='section-title' style='margin-top:1.5rem;'>Analysis result</div>", unsafe_allow_html=True)

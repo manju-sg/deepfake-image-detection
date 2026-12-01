@@ -4,8 +4,11 @@ __pycache__/
 *.pyc
 data/
 data_quick/
+data_highres/
 tmp/
 *.log
+highres_model.pt
+highres_model.metrics.json
 
 # Keep the trained checkpoint for the demo unless GitHub's file policy rejects it.
 # The downloaded datasets and environments are intentionally excluded.
