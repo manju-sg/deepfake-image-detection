@@ -11,7 +11,7 @@ from pathlib import Path
 from tqdm import tqdm
 
 
-DEFAULT_GENERATORS = ["Midjourney", "Stable Diffusion V1.4", "Stable Diffusion V1.5", "ADM", "GLIDE", "Wukong", "VQDM", "BigGAN"]
+DEFAULT_GENERATORS = ["ADM", "BigGAN", "glide", "Midjourney", "stable_diffusion_v_1_4", "stable_diffusion_v_1_5", "VQDM", "wukong"]
 EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp", ".bmp"}
 
 
@@ -24,6 +24,14 @@ def choose(items: list[Path], limit: int, seed: int) -> list[Path]:
     items = list(items)
     rng.shuffle(items)
     return sorted(items[:limit])
+
+
+def split_root(generator_root: Path, split: str) -> Path:
+    """Support both the documented and nested archive layouts."""
+    for candidate in (generator_root / split, generator_root / "imagenet_ai" / split):
+        if candidate.exists():
+            return candidate
+    return generator_root / split
 
 
 def parse_args() -> argparse.Namespace:
@@ -44,7 +52,7 @@ def main() -> None:
     for split in ("train", "val", "test"):
         counts[split] = {"fake": 0, "real": 0}
         for gi, generator in enumerate(args.generators):
-            root = args.source_dir / generator / split
+            root = split_root(args.source_dir / generator, split)
             selected = {
                 "fake": choose(files(root / "ai"), args.limit_per_generator, args.seed + gi),
                 "real": choose(files(root / "nature"), args.limit_per_generator, args.seed + 1000 + gi),
